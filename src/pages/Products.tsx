@@ -19,13 +19,20 @@ export const Products: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All Products');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  const matchesCategoryFilter = (category: string, product: any): boolean => {
+    if (category === 'All Products') return true;
+    if (category === 'Body Care & Lotions') {
+      return product.category === 'Body Care' && !product.id.includes('cream');
+    }
+    if (category === 'Body & Face Creams') {
+      return product.category === 'Face Care' || product.id.includes('cream');
+    }
+    return (product.category as string) === category;
+  };
+
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
-      const matchesCategory = 
-        selectedCategory === 'All Products' || 
-        (selectedCategory === 'Body Care & Lotions' ? product.category === 'Body Care' :
-         selectedCategory === 'Body & Face Creams' ? product.category === 'Face Care' :
-         (product.category as string) === selectedCategory);
+      const matchesCategory = matchesCategoryFilter(selectedCategory, product);
 
       const matchesSearch = searchQuery.trim() === '' ||
         product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -34,7 +41,7 @@ export const Products: React.FC = () => {
       
       return matchesCategory && matchesSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [products, selectedCategory, searchQuery]);
 
   return (
     <div className="py-12 md:py-20 space-y-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full overflow-x-clip">
@@ -107,13 +114,7 @@ export const Products: React.FC = () => {
           {categories.map((category) => {
             const isSelected = selectedCategory === category;
 
-            const count = category === 'All Products'
-              ? products.length
-              : products.filter((p) => {
-                  if (category === 'Body Care & Lotions') return p.category === 'Body Care';
-                  if (category === 'Body & Face Creams') return p.category === 'Face Care';
-                  return (p.category as string) === category;
-                }).length;
+            const count = products.filter((p) => matchesCategoryFilter(category, p)).length;
 
             return (
               <button

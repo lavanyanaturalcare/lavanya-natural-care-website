@@ -56,8 +56,8 @@ export const Home: React.FC = () => {
       a: 'Our artisanal bars have a natural shelf life of 18 to 24 months. Because they are handcrafted without synthetic chemical hardeners, we recommend placing them on a well-draining wooden or slotted soap dish between showers so they dry completely and last longer.'
     },
     {
-      q: 'How long does shipping take to Vadodara and across India?',
-      a: 'Local orders within Vadodara are delivered within 24 to 48 hours (same-day or next-day local delivery). Orders across Gujarat and other Indian states are dispatched via express courier partners and arrive in 3 to 6 business days. Real-time tracking is provided via WhatsApp.'
+      q: 'How long does processing and shipping take to Vadodara and across India?',
+      a: 'Orders are inspected and packed within 24 to 48 hours of confirmation. Local Vadodara delivery takes 1 to 2 business days after dispatch, while express pan-India delivery takes 3 to 5 business days after dispatch. Real-time tracking is shared via WhatsApp.'
     },
     {
       q: 'Do you accept Cash on Delivery (COD) and UPI payments?',
@@ -99,25 +99,31 @@ export const Home: React.FC = () => {
               <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
                 <Link
                   to="/products"
-                  className="btn-primary inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl text-white font-bold text-sm shadow-md hover:shadow-lg transition-all text-center"
+                  className="btn-primary inline-flex items-center justify-center gap-2 px-8 py-4 min-h-[48px] rounded-xl text-white font-bold text-sm shadow-md hover:shadow-lg transition-all text-center"
                 >
-                  <span>Explore All {products.length} Artisanal Botanicals</span>
+                  <span>Shop products</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
 
-                <Link
-                  to="/process"
-                  className="btn-secondary-outline inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-bold text-sm transition-all text-center shadow-xs"
-                >
-                  <span>Our Cold Process</span>
-                  <ArrowRight className="w-4 h-4 text-accent-700" />
-                </Link>
-                
                 <WhatsAppButton
                   variant="outline"
-                  label="WhatsApp Inquiry"
+                  label="Order via WhatsApp"
                   className="py-4"
                 />
+              </div>
+
+              {/* Quick Category Links Above the Fold */}
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <span className="text-sand-600 font-semibold mr-1">Categories:</span>
+                <Link to="/products" className="px-3 py-1.5 rounded-full bg-white border border-sand-200 hover:border-primary-900 text-primary-950 font-medium transition-colors">
+                  Cold Process Soaps
+                </Link>
+                <Link to="/products" className="px-3 py-1.5 rounded-full bg-white border border-sand-200 hover:border-primary-900 text-primary-950 font-medium transition-colors">
+                  Body Lotions &amp; Creams
+                </Link>
+                <Link to="/products" className="px-3 py-1.5 rounded-full bg-white border border-sand-200 hover:border-primary-900 text-primary-950 font-medium transition-colors">
+                  Face &amp; Body Washes
+                </Link>
               </div>
 
               <div className="pt-6 grid grid-cols-3 gap-4 border-t border-sand-200 text-xs sm:text-sm text-sand-800">
@@ -461,7 +467,7 @@ export const Home: React.FC = () => {
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-accent-600 hover:bg-accent-500 text-white font-bold text-sm shadow-md transition-all"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Start Free AI Skin Diagnostic</span>
+                  <span>Find my skincare routine</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
@@ -743,7 +749,7 @@ export const Home: React.FC = () => {
               Vadodara Local &amp; Pan-India Delivery
             </h3>
             <p className="text-xs text-sand-700 leading-relaxed">
-              Same-day or next-day delivery across Vadodara. Express door delivery across Gujarat and all Indian states within 3–6 business days.
+              Orders are packed within 24–48 hours. Delivery takes 1–2 business days in Vadodara and 3–5 business days across Gujarat and all Indian states after dispatch.
             </p>
           </div>
 

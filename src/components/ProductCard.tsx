@@ -99,22 +99,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             </h3>
           </Link>
 
-          {/* Short Description */}
-          <p className="text-sand-700 text-xs sm:text-sm mb-5 line-clamp-2 leading-relaxed">
-            {product.shortDescription}
-          </p>
-
-          {/* 3 Main Benefits List */}
-          <div className="space-y-2 mb-6 bg-sand-50 p-3.5 rounded-2xl border border-sand-200">
-            <span className="text-[10px] font-bold text-accent-700 uppercase tracking-widest block mb-1">
-              Key Botanical Benefits
+          {/* One Useful Botanical Benefit */}
+          <div className="flex items-start gap-2 text-xs text-primary-950 leading-snug mb-5 bg-sand-50 px-3 py-2.5 rounded-xl border border-sand-200">
+            <CheckCircle2 className="w-3.5 h-3.5 text-accent-700 shrink-0 mt-0.5" />
+            <span className="font-medium line-clamp-2">
+              {product.threeMainBenefits[0] || product.shortDescription}
             </span>
-            {product.threeMainBenefits.map((benefit, index) => (
-              <div key={index} className="flex items-start gap-2 text-xs text-primary-950 leading-snug">
-                <CheckCircle2 className="w-3.5 h-3.5 text-accent-700 shrink-0 mt-0.5" />
-                <span className="font-medium">{benefit}</span>
-              </div>
-            ))}
           </div>
         </div>
 
@@ -158,20 +148,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 relative z-20">
+          {/* Single Main Action */}
+          <div className="relative z-20">
             <Link
               to={`/products/${product.id}`}
               onClick={() => trackProductInterest(product.id, 'view_details')}
-              className="btn-secondary-outline inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-center text-xs font-bold shadow-xs hover:shadow-sm"
+              className="btn-primary w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl text-center text-xs font-bold shadow-sm hover:shadow-md transition-all"
             >
-              <span>View Details</span>
+              <span>View Details &amp; Order</span>
             </Link>
-            <WhatsAppButton
-              productName={product.name}
-              mrp={product.discountPrice && product.discountPrice < product.mrp ? product.discountPrice : product.mrp}
-              className="w-full justify-center py-2.5 text-xs cursor-pointer font-bold"
-            />
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import {
 import { Product } from '../types';
 import { useProductCatalog } from '../context/ProductContext';
 import { createEnquiry } from '../services/crmService';
+import { calculateCheckoutQuote } from '../utils/checkout';
 
 interface OrderModalProps {
   product: Product | null;
@@ -21,16 +22,17 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [cityPincode, setCityPincode] = useState('');
+  const [deliveryPincode, setDeliveryPincode] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isMobileClient, setIsMobileClient] = useState(false);
 
-  // Growth & CRO state: coupon, add-on upsell, restock reminder
+  // Growth & CRO state: coupon, add-on upsell, restock reminder (unchecked by default)
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [addComplementary, setAddComplementary] = useState(false);
-  const [restockReminder, setRestockReminder] = useState(true);
+  const [restockReminder, setRestockReminder] = useState(false);
   const [orderPersistError, setOrderPersistError] = useState<string | null>(null);
   const [confirmedOrderRef, setConfirmedOrderRef] = useState<string | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
@@ -80,41 +82,28 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
 
   if (!product || !mounted) return null;
 
-  // Base pricing
-  const unitPrice = product.discountPrice && product.discountPrice < product.mrp ? product.discountPrice : product.mrp;
-  const compUnitPrice = complementaryProduct
-    ? (complementaryProduct.discountPrice && complementaryProduct.discountPrice < complementaryProduct.mrp
-        ? complementaryProduct.discountPrice
-        : complementaryProduct.mrp)
-    : 0;
-  const originalFullMrp = (product.mrp * quantity) + (addComplementary && complementaryProduct ? complementaryProduct.mrp : 0);
-  const itemsSubtotal = (unitPrice * quantity) + (addComplementary && complementaryProduct ? compUnitPrice : 0);
+  const quote = calculateCheckoutQuote({
+    product,
+    quantity,
+    complementaryProduct,
+    addComplementary,
+    appliedCoupon,
+    pincode: deliveryPincode
+  });
 
-  // Volume tier discounts (honest multi-pack saving)
-  let volumeDiscountRate = 0;
-  if (quantity === 2) volumeDiscountRate = 0.05; // 5% for Duo
-  else if (quantity >= 3) volumeDiscountRate = 0.10; // 10% for 3+
-
-  // Coupon handling
-  let couponDiscountRate = 0;
-  if (appliedCoupon === 'WELCOME10') {
-    couponDiscountRate = 0.10;
-  } else if (appliedCoupon === 'TRIO15') {
-    if (quantity >= 3) {
-      couponDiscountRate = 0.15;
-    }
-  }
-
-  const effectiveDiscountRate = Math.max(volumeDiscountRate, couponDiscountRate);
-  const discountAmount = Math.round(itemsSubtotal * effectiveDiscountRate);
-  const discountedSubtotal = itemsSubtotal - discountAmount;
-
-  // Shipping calculation (Flat courier fee)
-  const standardShippingFee = 50;
-  const shippingFee = standardShippingFee;
-
-  const finalTotal = discountedSubtotal + shippingFee;
-  const totalSavings = Math.max(0, originalFullMrp - finalTotal);
+  const {
+    unitPrice,
+    compDisplayPrice,
+    compUnitPrice,
+    totalItemsCount,
+    itemsSubtotal,
+    effectiveDiscountRate,
+    discountAmount,
+    shippingQuote,
+    shippingFee,
+    finalTotal,
+    totalSavings
+  } = quote;
 
   const upiId = '9726739515@upi';
   const upiPayUrl = `upi://pay?pa=${upiId}&pn=ONZNATURAL&am=${finalTotal}&cu=INR&tn=Order%20for%20${encodeURIComponent(product.name)}`;
@@ -128,18 +117,19 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
       setAppliedCoupon('WELCOME10');
       setCouponError(null);
     } else if (clean === 'TRIO15') {
-      if (quantity < 3) {
-        setCouponError('Code TRIO15 requires 3 or more items. Increase quantity to unlock 15% OFF!');
+      if (totalItemsCount < 3) {
+        setCouponError('Code TRIO15 requires 3 or more items in your basket. Increase quantity or add a companion item to unlock 15% OFF!');
       } else {
         setAppliedCoupon('TRIO15');
         setCouponError(null);
       }
     } else {
-      setCouponError('Invalid coupon code. Try WELCOME10 for 10% off your order.');
+      setCouponError('Invalid coupon code. Try WELCOME10 for 10% off or TRIO15 on 3+ items.');
     }
   };
 
   const handleCopyUpi = () => {
+    if (!shippingQuote.canProceed) return;
     navigator.clipboard.writeText(upiId);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2500);
@@ -148,28 +138,33 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
   const generateWhatsAppMessage = () => {
     let msg = `*NEW ORDER - ONZNATURAL*\n`;
     msg += `---------------------------------\n`;
-    msg += `• Product: ${product.name} (x${quantity})\n`;
+    msg += `• Product: ${product.name} (x${quantity}) - ₹${unitPrice * quantity}\n`;
     if (addComplementary && complementaryProduct) {
-      msg += `• Complementary Add-on: ${complementaryProduct.name} (x1) - ₹${complementaryProduct.mrp}\n`;
+      msg += `• Complementary Add-on: ${complementaryProduct.name} (x1) - ₹${compUnitPrice}\n`;
     }
     msg += `• Items Subtotal: ₹${itemsSubtotal}\n`;
     if (discountAmount > 0) {
       msg += `• Applied Discount: -₹${discountAmount} (${appliedCoupon ? `Code ${appliedCoupon}` : `${Math.round(effectiveDiscountRate * 100)}% Volume Save`})\n`;
     }
-    msg += `• Delivery: Standard Courier (₹${shippingFee})\n`;
+    msg += `• Delivery PIN: ${shippingQuote.pincode || 'Not entered'} (${shippingQuote.zoneLabel})\n`;
+    msg += `• Shipping Charge: ₹${shippingFee} (${shippingQuote.deliveryEstimate})\n`;
     msg += `• *TOTAL PAYABLE: ₹${finalTotal}* (Saved ₹${totalSavings})\n`;
     msg += `• Payment Method: ${selectedMethod.toUpperCase()}\n`;
     if (customerName) msg += `• Customer Name: ${customerName}\n`;
     if (customerPhone) msg += `• Phone: ${customerPhone}\n`;
     if (deliveryAddress) msg += `• Address: ${deliveryAddress}\n`;
-    if (cityPincode) msg += `• City / Pincode: ${cityPincode}\n`;
+    if (cityPincode) msg += `• City / Locality: ${cityPincode}\n`;
     if (restockReminder) msg += `• Restock Reminder: Yes, remind on WhatsApp in 30 days\n`;
     msg += `---------------------------------\n`;
-    msg += `Please confirm dispatch timeline and send tracking link.`;
+    msg += `Please confirm dispatch timeline (24–48 hrs processing) and send tracking link.`;
     return encodeURIComponent(msg);
   };
 
   const handleDirectWhatsAppOrder = async () => {
+    if (!shippingQuote.canProceed) {
+      setOrderPersistError('Please enter a valid serviceable 6-digit delivery PIN code before submitting.');
+      return;
+    }
     setOrderPersistError(null);
     setIsSubmittingOrder(true);
     const refCode = `ONZ-${Date.now().toString().slice(-6)}`;
@@ -180,7 +175,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
         customer_name: customerName.trim() || 'Storefront Customer',
         contact_details: customerPhone.trim() || 'WhatsApp (+91 97267 39515)',
         enquiry_type: 'order_checkout',
-        message: `[${refCode}] Order for ${quantity}x ${product.name}${addComplementary && complementaryProduct ? ` + ${complementaryProduct.name}` : ''} (₹${finalTotal}) via ${selectedMethod.toUpperCase()}.${deliveryAddress ? ` Address: ${deliveryAddress}` : ''}${cityPincode ? ` (${cityPincode})` : ''}. Restock: ${restockReminder ? 'Yes' : 'No'}`,
+        message: `[${refCode}] Order for ${quantity}x ${product.name}${addComplementary && complementaryProduct ? ` + ${complementaryProduct.name}` : ''} (Total ₹${finalTotal}, Shipping ₹${shippingFee} to PIN ${shippingQuote.pincode}) via ${selectedMethod.toUpperCase()}.${deliveryAddress ? ` Address: ${deliveryAddress}` : ''}${cityPincode ? ` (${cityPincode})` : ''}. Restock: ${restockReminder ? 'Yes' : 'No'}`,
         status: 'new'
       });
       setConfirmedOrderRef(refCode);
@@ -362,7 +357,12 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
               </p>
             </div>
             <div className="text-right shrink-0">
-              <span className="text-xs font-bold text-primary-950 block">+₹{complementaryProduct.mrp}</span>
+              <div className="flex items-baseline justify-end gap-1.5">
+                <span className="text-xs font-bold text-primary-950">+₹{compDisplayPrice}</span>
+                {compDisplayPrice < complementaryProduct.mrp && (
+                  <span className="text-[10px] line-through text-sand-400">₹{complementaryProduct.mrp}</span>
+                )}
+              </div>
               <span className="text-[9px] text-emerald-700 font-semibold">Popular Add-on</span>
             </div>
           </div>
@@ -394,7 +394,9 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
               <span className="flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 text-emerald-600 font-bold" />
                 <span>
-                  Code <strong>{appliedCoupon}</strong> applied ({Math.round(effectiveDiscountRate * 100)}% OFF)
+                  {appliedCoupon === 'TRIO15' && totalItemsCount < 3
+                    ? 'TRIO15 requires 3+ items (currently inactive)'
+                    : <>Code <strong>{appliedCoupon}</strong> applied ({Math.round(effectiveDiscountRate * 100)}% OFF)</>}
                 </span>
               </span>
               <button
@@ -420,6 +422,47 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
           </div>
         </div>
 
+        {/* Delivery PIN Code & Shipping Calculator (Above Payment Choices) */}
+        <div className="p-3.5 rounded-2xl bg-sand-50 border border-sand-200 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="delivery-pincode" className="text-xs font-bold text-primary-950 uppercase tracking-wider">
+              Delivery PIN Code <span className="text-rose-600">*</span>
+            </label>
+            <span className="text-[10px] text-sand-600">Vadodara ₹40 • Pan-India ₹50</span>
+          </div>
+          <input
+            id="delivery-pincode"
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            value={deliveryPincode}
+            onChange={(e) => {
+              const val = e.target.value.replace(/[^0-9]/g, '').slice(0, 6);
+              setDeliveryPincode(val);
+              if (orderPersistError) setOrderPersistError(null);
+            }}
+            placeholder="Enter 6-digit PIN (e.g. 390023 or 400001)"
+            className="w-full px-3.5 py-2.5 min-h-[44px] text-xs bg-white border border-sand-300 rounded-xl font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-accent-600"
+          />
+
+          <div className={`p-2.5 rounded-xl text-[11px] border ${
+            shippingQuote.canProceed
+              ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+              : shippingQuote.status === 'blank'
+              ? 'bg-white border-sand-200 text-sand-700'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}>
+            <p className="font-semibold">{shippingQuote.message}</p>
+            {shippingQuote.canProceed && (
+              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-emerald-800">
+                <span>• Processing: <strong>{shippingQuote.processingEstimate}</strong></span>
+                <span>• Delivery: <strong>{shippingQuote.deliveryEstimate}</strong></span>
+                <span>• COD: <strong>{shippingQuote.codAvailable ? 'Available' : 'Unavailable'}</strong></span>
+              </div>
+            )}
+          </div>
+        </div>
+
         {/* Transparent Price Breakdown */}
         <div className="p-3.5 rounded-2xl bg-sand-50 border border-sand-200 space-y-1.5 text-xs text-sand-700">
           <div className="flex justify-between">
@@ -433,14 +476,18 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
             </div>
           )}
           <div className="flex justify-between">
-            <span>Standard Courier Delivery</span>
-            <span className="font-medium text-primary-950">₹{standardShippingFee}</span>
+            <span>Shipping ({shippingQuote.zoneLabel})</span>
+            <span className="font-medium text-primary-950">
+              {shippingQuote.shippingFee !== null ? `₹${shippingQuote.shippingFee}` : 'Enter PIN above'}
+            </span>
           </div>
           <div className="pt-2 border-t border-sand-200 flex items-baseline justify-between text-primary-950">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider block">Total Amount Payable</span>
+              <span className="text-xs font-bold uppercase tracking-wider block">
+                {shippingQuote.canProceed ? 'Total Amount Payable' : 'Estimated Items Total'}
+              </span>
               {totalSavings > 0 && (
-                <span className="text-[10px] text-emerald-700 font-bold">You save ₹{totalSavings} overall</span>
+                <span className="text-[10px] text-emerald-700 font-bold">You save ₹{totalSavings} on items</span>
               )}
             </div>
             <span className="font-serif text-2xl font-bold text-accent-700">₹{finalTotal}</span>
@@ -536,8 +583,12 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
             <div className="flex flex-col sm:flex-row gap-2 pt-1">
               {isMobileClient ? (
                 <a
-                  href={upiPayUrl}
-                  className="w-full sm:w-1/2 py-2.5 px-3 rounded-xl bg-primary-950 text-white text-xs font-bold text-center hover:bg-primary-900 transition-colors flex items-center justify-center gap-1.5 shadow-sm min-h-[44px]"
+                  href={shippingQuote.canProceed ? upiPayUrl : undefined}
+                  aria-disabled={!shippingQuote.canProceed}
+                  onClick={(e) => { if (!shippingQuote.canProceed) e.preventDefault(); }}
+                  className={`w-full sm:w-1/2 py-2.5 px-3 rounded-xl text-white text-xs font-bold text-center transition-colors flex items-center justify-center gap-1.5 shadow-sm min-h-[44px] ${
+                    shippingQuote.canProceed ? 'bg-primary-950 hover:bg-primary-900' : 'bg-sand-400 cursor-not-allowed opacity-70'
+                  }`}
                 >
                   <CreditCard className="w-3.5 h-3.5" />
                   <span>Open UPI App (Mobile)</span>
@@ -545,8 +596,9 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
               ) : (
                 <button
                   type="button"
+                  disabled={!shippingQuote.canProceed}
                   onClick={handleCopyUpi}
-                  className="w-full sm:w-1/2 py-2.5 px-3 rounded-xl bg-primary-950 text-white text-xs font-bold text-center hover:bg-primary-900 transition-colors flex items-center justify-center gap-1.5 shadow-sm min-h-[44px]"
+                  className="w-full sm:w-1/2 py-2.5 px-3 rounded-xl bg-primary-950 text-white text-xs font-bold text-center hover:bg-primary-900 transition-colors flex items-center justify-center gap-1.5 shadow-sm min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {copiedUpi ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedUpi ? 'UPI ID Copied!' : 'Copy UPI ID'}</span>
@@ -554,8 +606,9 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
               )}
               <button
                 type="button"
+                disabled={!shippingQuote.canProceed || isSubmittingOrder}
                 onClick={handleDirectWhatsAppOrder}
-                className="w-full sm:w-1/2 py-2.5 px-3 rounded-xl btn-whatsapp-3d text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-md cursor-pointer min-h-[44px]"
+                className="w-full sm:w-1/2 py-2.5 px-3 rounded-xl btn-whatsapp-3d text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 shadow-md cursor-pointer min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <MessageCircle className="w-3.5 h-3.5 fill-current" />
                 <span>Confirm on WhatsApp</span>
@@ -567,12 +620,13 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
         {selectedMethod === 'whatsapp' && (
           <div className="p-4 rounded-2xl bg-[#25D366]/10 border border-[#25D366]/30 space-y-3">
             <p className="text-xs text-primary-950 leading-relaxed font-medium">
-              We will instantly chat with you on WhatsApp at <strong>+91 97267 39515</strong> with your order for <strong>{quantity}x {product.name} {addComplementary ? `+ ${complementaryProduct?.name}` : ''} (₹{finalTotal})</strong>. You can share your address directly in chat and choose UPI, Card, or COD.
+              We will instantly chat with you on WhatsApp at <strong>+91 97267 39515</strong> with your order for <strong>{quantity}x {product.name} {addComplementary ? `+ ${complementaryProduct?.name}` : ''} (₹{finalTotal})</strong>. You can share your address directly in chat and choose UPI or COD.
             </p>
             <button
               type="button"
+              disabled={!shippingQuote.canProceed || isSubmittingOrder}
               onClick={handleDirectWhatsAppOrder}
-              className="w-full py-3.5 rounded-xl btn-whatsapp-3d text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer"
+              className="w-full py-3.5 rounded-xl btn-whatsapp-3d text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <MessageCircle className="w-4 h-4 fill-current" />
               <span>Send Order via WhatsApp (+91 97267 39515)</span>
@@ -583,7 +637,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
         {selectedMethod === 'cod' && (
           <div className="p-4 rounded-2xl bg-accent-50/80 border border-accent-300 space-y-3">
             <p className="text-xs text-primary-950 leading-relaxed font-medium">
-              Cash on Delivery is available across Vadodara (1-2 days) and pan-India (3-6 days). Please enter your details below:
+              Cash on Delivery: Vadodara (1–2 business days) and pan-India (3–5 business days) after 24–48 hrs processing. Enter your details below:
             </p>
             <div className="space-y-2">
               <input
@@ -609,7 +663,7 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
               />
               <input
                 type="text"
-                placeholder="City & Pincode (e.g. Vadodara 390023)"
+                placeholder="City / Locality (e.g. Subhanpura, Vadodara)"
                 value={cityPincode}
                 onChange={(e) => setCityPincode(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-white border border-sand-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent-600"
@@ -617,11 +671,16 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
             </div>
             <button
               type="button"
+              disabled={!shippingQuote.canProceed || !shippingQuote.codAvailable || isSubmittingOrder}
               onClick={handleDirectWhatsAppOrder}
-              className="w-full py-3.5 rounded-xl bg-primary-950 hover:bg-primary-900 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
+              className="w-full py-3.5 rounded-xl bg-primary-950 hover:bg-primary-900 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Truck className="w-4 h-4 text-accent-400" />
-              <span>Submit Cash on Delivery Request (₹{finalTotal})</span>
+              <span>
+                {shippingQuote.canProceed
+                  ? `Submit Cash on Delivery Request (₹${finalTotal})`
+                  : 'Enter Valid PIN Above to Enable COD'}
+              </span>
             </button>
           </div>
         )}
@@ -647,8 +706,8 @@ export const OrderModal: React.FC<OrderModalProps> = ({ product, onClose }) => {
         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-sand-100 text-[11px] text-sand-600 text-center">
           <div className="flex flex-col items-center justify-center gap-0.5">
             <ShieldCheck className="w-4 h-4 text-primary-900" />
-            <span className="font-semibold text-primary-950">7-Day Transit</span>
-            <span className="text-[10px] text-sand-500">Damage Replacement</span>
+            <span className="font-semibold text-primary-950">Transit Damage</span>
+            <span className="text-[10px] text-sand-500">Report within 48 hrs</span>
           </div>
           <div className="flex flex-col items-center justify-center gap-0.5">
             <Truck className="w-4 h-4 text-primary-900" />

@@ -1300,8 +1300,12 @@ export const AIConsultant: React.FC = () => {
               Visual Skin & Cosmetic Label Scanner
             </h2>
             <p className="text-xs sm:text-sm text-warmgray-600 leading-relaxed">
-              Upload a clear photo of your skin concern (e.g. sun tan, dryness, redness) or snap a picture of a commercial cosmetic ingredient list. Gemini Vision analyzes the botanical needs and explains why pure cold process soap provides healthier care.
+              Upload a clear photo of a commercial cosmetic ingredient list or general skin area (such as sun tan or dryness) to receive cosmetic botanical care suggestions.
             </p>
+            <div className="p-3.5 rounded-2xl bg-sand-50 border border-sand-200 text-xs text-sand-800 leading-relaxed">
+              <strong className="text-primary-950 block mb-1">Photo Purpose &amp; Privacy Handling:</strong>
+              Your photo is used solely to generate an immediate cosmetic ingredient or botanical routine suggestion via our secure server-side AI service. Photos are <strong>not permanently stored</strong> in our database and are never used for medical diagnosis.
+            </div>
           </div>
 
           {/* Upload Area */}

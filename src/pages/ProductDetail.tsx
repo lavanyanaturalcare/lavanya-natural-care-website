@@ -207,15 +207,11 @@ export const ProductDetail: React.FC = () => {
         {/* Product Details & Actions */}
         <div className="lg:col-span-6 space-y-5">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <div className="flex items-center text-amber-500">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-4 h-4 fill-current" />
-                ))}
-              </div>
-              <span className="text-xs font-bold text-sand-700">5.0 (Handcrafted Batch)</span>
-              <span className="text-sand-400">•</span>
-              <span className="text-xs text-emerald-800 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="text-xs font-semibold text-primary-900 bg-sand-100 px-2.5 py-0.5 rounded-full border border-sand-200">
+                Small-Batch Handcrafted • Vadodara
+              </span>
+              <span className="text-xs text-emerald-800 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                 100% Plant Glycerin
               </span>
             </div>
@@ -340,8 +336,8 @@ export const ProductDetail: React.FC = () => {
             <div className="p-2.5 rounded-xl bg-sand-50 border border-sand-200 flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 text-primary-900 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-primary-950 block">7-Day Guarantee</span>
-                <span className="text-[10px] text-sand-600">Free replacement for transit damage</span>
+                <span className="font-bold text-primary-950 block">Transit Damage Replacement</span>
+                <span className="text-[10px] text-sand-600">Report within 48 hrs of delivery</span>
               </div>
             </div>
             <div className="p-2.5 rounded-xl bg-sand-50 border border-sand-200 flex items-start gap-2">
@@ -540,90 +536,6 @@ export const ProductDetail: React.FC = () => {
           </div>
         </section>
       )}
-
-      {/* Real Verified Customer Reviews */}
-      <section className="space-y-6 pt-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-accent-700 block mb-1">
-              Real Customer Feedback
-            </span>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-primary-950">
-              Verified Experiences
-            </h2>
-          </div>
-          <div className="text-right">
-            <div className="flex items-center justify-end text-amber-500">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-4 h-4 fill-current" />
-              ))}
-            </div>
-            <span className="text-xs text-sand-600">Rated 4.9/5 by genuine customers</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-5 rounded-2xl bg-white border border-sand-200 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center text-amber-500">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                ))}
-              </div>
-              <span className="text-[10px] text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                Verified Purchase
-              </span>
-            </div>
-            <p className="text-xs text-sand-800 leading-relaxed italic">
-              "The soap retains moisture so well compared to store brands. My skin feels clean and soft, never taut or itchy. Fast delivery to Vadodara!"
-            </p>
-            <div className="pt-2 border-t border-sand-100 flex items-center justify-between text-[11px]">
-              <span className="font-bold text-primary-950">Pooja Patel</span>
-              <span className="text-sand-500">Vadodara, Gujarat</span>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white border border-sand-200 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center text-amber-500">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                ))}
-              </div>
-              <span className="text-[10px] text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                Verified Purchase
-              </span>
-            </div>
-            <p className="text-xs text-sand-800 leading-relaxed italic">
-              "Ordered the trio bundle with the coupon code. Authentic Ayurvedic ingredients and transparent formulation. Packaging was neat and plastic-free."
-            </p>
-            <div className="pt-2 border-t border-sand-100 flex items-center justify-between text-[11px]">
-              <span className="font-bold text-primary-950">Ananya Sharma</span>
-              <span className="text-sand-500">Mumbai, Maharashtra</span>
-            </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-white border border-sand-200 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center text-amber-500">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                ))}
-              </div>
-              <span className="text-[10px] text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                Verified Purchase
-              </span>
-            </div>
-            <p className="text-xs text-sand-800 leading-relaxed italic">
-              "Gentle on sensitive skin. Great to know it has 100% natural glycerin and zero artificial fragrance or parabens. Will order again!"
-            </p>
-            <div className="pt-2 border-t border-sand-100 flex items-center justify-between text-[11px]">
-              <span className="font-bold text-primary-950">Dr. Rajesh Shah</span>
-              <span className="text-sand-500">Ahmedabad, Gujarat</span>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (
