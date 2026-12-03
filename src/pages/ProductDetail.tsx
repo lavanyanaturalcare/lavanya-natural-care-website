@@ -64,7 +64,14 @@ export const ProductDetail: React.FC = () => {
   }
 
   const [selectedImage, setSelectedImage] = useState<string>(product.image);
-  const allImages = [product.image, ...(product.additionalImages || [])];
+  const allImages = useMemo(
+    () => Array.from(new Set([product.image, ...(product.additionalImages || [])].filter(Boolean))),
+    [product.image, product.additionalImages]
+  );
+
+  useEffect(() => {
+    setSelectedImage(product.image);
+  }, [product.id, product.image]);
 
   const relatedProducts = products
     .filter((p) => p.category === product.category && p.id !== product.id)

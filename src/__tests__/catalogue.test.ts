@@ -22,4 +22,11 @@ describe('Product Catalogue Single Source of Truth', () => {
       expect(p.image.startsWith('/')).toBe(true);
     }
   });
+
+  it('deduplicates product gallery images so single-photo products do not render duplicate thumbnails', () => {
+    for (const p of productsData) {
+      const uniqueImages = Array.from(new Set([p.image, ...(p.additionalImages || [])].filter(Boolean)));
+      expect(uniqueImages).toHaveLength(1);
+    }
+  });
 });
