@@ -65,7 +65,7 @@ export const SEO: React.FC<SEOProps> = ({ title, description, canonical, image, 
     linkImage.setAttribute('href', absoluteImage);
 
     // Update Canonical URL
-    let linkCanonical = document.querySelector('link[rel="canonical"]');
+    const linkCanonical = document.querySelector('link[rel="canonical"]');
     if (linkCanonical) {
       linkCanonical.setAttribute('href', canonical || currentUrl);
     }

@@ -2,12 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Bot, Sparkles, X, Send, ArrowRight, RefreshCw, AlertCircle } from 'lucide-react';
 import { askOnzAI } from '../services/geminiService';
-import { productsData } from '../data/products';
+import { useProductCatalog } from '../context/ProductContext';
 import { createConversation, saveMessage } from '../services/crmService';
 
 const WIDGET_CONV_STORAGE_KEY = 'onznatural_widget_conv_id';
 
 export const AIAssistantWidget: React.FC = () => {
+  const { products } = useProductCatalog();
   const [isOpen, setIsOpen] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(() => {
     try {
@@ -216,7 +217,7 @@ export const AIAssistantWidget: React.FC = () => {
                       </span>
                       <div className="flex flex-col gap-1">
                         {m.recommendedProductIds.map((pid) => {
-                          const p = productsData.find(prod => prod.id === pid);
+                          const p = products.find(prod => prod.id === pid);
                           if (!p) return null;
                           return (
                             <Link

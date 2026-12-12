@@ -110,7 +110,13 @@ export const BlogPost: React.FC = () => {
       {/* Article Body Content */}
       <article
         className="prose prose-stone max-w-none bg-white p-6 sm:p-10 rounded-3xl border border-cream-200 shadow-xs space-y-6 text-warmgray-800 text-sm sm:text-base leading-relaxed"
-        dangerouslySetInnerHTML={{ __html: post.contentHtml }}
+        dangerouslySetInnerHTML={{
+          __html: post.contentHtml
+            .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+            .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '')
+            .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+            .replace(/javascript:/gi, '')
+        }}
       />
 
       {/* Bottom CTA Card */}

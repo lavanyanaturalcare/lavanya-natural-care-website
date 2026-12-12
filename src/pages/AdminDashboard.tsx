@@ -82,6 +82,8 @@ import { useProductCatalog } from '../context/ProductContext';
 import { VERIFIED_PRODUCTS } from '../data/productKnowledge';
 import { SEO } from '../components/SEO';
 import { checkRateLimit, recordFailedAttempt, resetRateLimit, sanitizeInput } from '../utils/security';
+import { AdminLoginView } from '../components/admin/AdminLoginView';
+import { AdminHelpTab, AdminHelpSection } from '../components/admin/AdminHelpTab';
 
 export type AdminTab = 
   | 'overview' 
@@ -208,7 +210,7 @@ export const AdminDashboard: React.FC = () => {
   const [settingsSaved, setSettingsSaved] = useState(false);
 
   // Help Section Sub-tab
-  const [helpSection, setHelpSection] = useState<'getting_started' | 'customers' | 'chats' | 'catalogue' | 'enquiries' | 'privacy'>('getting_started');
+  const [helpSection, setHelpSection] = useState<AdminHelpSection>('getting_started');
 
   // Verify real Supabase session and admin role strictly on mount
   useEffect(() => {
@@ -270,8 +272,18 @@ export const AdminDashboard: React.FC = () => {
 
     checkSession();
 
+    const authSub = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        if (isMounted) {
+          setIsAuthenticated(false);
+          setCurrentUser(null);
+        }
+      }
+    });
+
     return () => {
       isMounted = false;
+      authSub?.data?.subscription?.unsubscribe();
     };
   }, []);
 
@@ -714,122 +726,17 @@ export const AdminDashboard: React.FC = () => {
   // Strict Login Screen
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-sand-50 py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
-        <SEO
-          title="Owner Operations Portal | ONZNATURAL"
-          description="Secure administrative management portal for ONZNATURAL handcrafted soaps and customer CRM."
-          canonical="https://onznatural.com/admin"
-        />
-
-        <div className="max-w-md w-full">
-          <div className="text-center mb-8">
-            <span className="font-serif text-3xl font-bold tracking-widest text-primary-950 block">
-              ONZNATURAL
-            </span>
-            <span className="text-xs uppercase tracking-widest text-accent-700 block mt-1">
-              Owner &amp; Store Operations Portal
-            </span>
-          </div>
-
-          <div className="bg-white rounded-3xl shadow-sm border border-sand-200 p-8">
-            <div className="w-12 h-12 rounded-2xl bg-primary-100 text-primary-950 flex items-center justify-center mx-auto mb-6">
-              <Lock className="w-6 h-6" />
-            </div>
-
-            <h2 className="text-xl font-serif font-medium text-primary-950 text-center mb-2">
-              Administrator Login
-            </h2>
-            <p className="text-xs text-sand-700 text-center mb-6">
-              Sign in with your verified Supabase Auth credentials. Access is restricted to users in the <code className="bg-sand-100 px-1 py-0.5 rounded text-primary-950">admin_users</code> table.
-            </p>
-
-            {loginError && (
-              <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="font-semibold">Authentication Notice</p>
-                  <p>{loginError}</p>
-                </div>
-              </div>
-            )}
-
-            {!isSupabaseConfigured() && (
-              <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="font-semibold">Supabase Environment Unset</p>
-                  <p>
-                    Please set <code className="bg-amber-100 px-1 rounded">VITE_SUPABASE_URL</code> and <code className="bg-amber-100 px-1 rounded">VITE_SUPABASE_ANON_KEY</code> in your environment before signing into the administrator dashboard.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wider text-sand-800 mb-1.5">
-                  Admin Email
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sand-500" />
-                  <input
-                    type="email"
-                    required
-                    value={adminEmail}
-                    onChange={(e) => setAdminEmail(e.target.value)}
-                    placeholder="owner@onznatural.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-sand-300 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600 bg-sand-50/50"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wider text-sand-800 mb-1.5">
-                  Admin Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sand-500" />
-                  <input
-                    type={showAdminPassword ? 'text' : 'password'}
-                    required
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-sand-300 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600 bg-sand-50/50"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowAdminPassword(!showAdminPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sand-500 hover:text-primary-950 p-1"
-                    aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoggingIn}
-                className="btn-primary w-full py-3 px-4 rounded-xl text-white font-bold text-xs transition-colors shadow-sm disabled:opacity-50 mt-2 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isLoggingIn && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                <span>{isLoggingIn ? 'Verifying Credentials...' : 'Sign In to Operations Portal'}</span>
-              </button>
-            </form>
-
-            <div className="mt-6 pt-6 border-t border-sand-100 flex flex-col items-center gap-2 text-[11px] text-sand-600">
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-accent-700" />
-                <span>Protected by Supabase Row Level Security (RLS)</span>
-              </div>
-              <Link to="/signin" className="text-accent-800 hover:underline">
-                Are you a customer? Sign in to your personal account &rarr;
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+      <AdminLoginView
+        adminEmail={adminEmail}
+        setAdminEmail={setAdminEmail}
+        adminPassword={adminPassword}
+        setAdminPassword={setAdminPassword}
+        showAdminPassword={showAdminPassword}
+        setShowAdminPassword={setShowAdminPassword}
+        loginError={loginError}
+        isLoggingIn={isLoggingIn}
+        onSubmit={handleLogin}
+      />
     );
   }
 
@@ -2807,200 +2714,7 @@ export const AdminDashboard: React.FC = () => {
 
         {/* 11. OWNER GUIDE & HELP TAB */}
         {activeTab === 'help' && (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-sand-200 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-sand-200 pb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-accent-700" />
-                  <h2 className="font-serif text-xl font-bold text-primary-950">
-                    ONZNATURAL Store Owner Operating Manual
-                  </h2>
-                </div>
-                <p className="text-xs text-sand-700 mt-1">
-                  Complete operational walkthrough for managing customers, orders, pricing, and AI consultations
-                </p>
-              </div>
-            </div>
-
-            {/* Navigation sub-tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-sand-200 pb-3">
-              {[
-                { id: 'getting_started', label: '1. Getting Started & Login' },
-                { id: 'customers', label: '2. Customers & Accounts' },
-                { id: 'chats', label: '3. AI Consultations' },
-                { id: 'catalogue', label: '4. Pricing & Inventory' },
-                { id: 'enquiries', label: '5. WhatsApp Orders' },
-                { id: 'privacy', label: '6. Privacy & Supabase' },
-              ].map(sub => (
-                <button
-                  key={sub.id}
-                  onClick={() => setHelpSection(sub.id as any)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-                    helpSection === sub.id
-                      ? 'bg-primary-900 text-white shadow-xs'
-                      : 'bg-sand-100 text-sand-700 hover:bg-sand-200'
-                  }`}
-                >
-                  {sub.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Sub-tab 1: Getting Started */}
-            {helpSection === 'getting_started' && (
-              <div className="space-y-4 text-xs text-sand-800 leading-relaxed max-w-3xl">
-                <h3 className="font-serif text-base font-bold text-primary-950">
-                  Welcome to Your ONZNATURAL Operations Dashboard
-                </h3>
-                <p>
-                  This dashboard gives you real-time visibility into customer conversations, order requests, and botanical inventory. Access is secured strictly through Supabase Authentication and protected by Row Level Security (RLS).
-                </p>
-                <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-2">
-                  <p className="font-bold text-primary-950">How Administrator Authentication Works:</p>
-                  <ul className="list-disc pl-5 space-y-1">
-                    <li>Your login requires a verified user account in your Supabase project (<code className="font-mono bg-white px-1">auth.users</code>).</li>
-                    <li>In addition, your user ID must exist in the <code className="font-mono bg-white px-1">admin_users</code> table with role <code className="font-mono bg-white px-1">super_admin</code> or <code className="font-mono bg-white px-1">store_manager</code>.</li>
-                    <li>No plain text passwords or insecure fallback flags are ever used. When you log out, your session token is revoked immediately.</li>
-                  </ul>
-                </div>
-                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
-                  <p className="font-bold">How to Add a New Staff Administrator:</p>
-                  <p>1. In your Supabase Dashboard, go to <strong>Authentication &rarr; Users</strong> and click <strong>Add user</strong>.</p>
-                  <p>2. Enter their email and password, then copy their generated UUID (<code className="font-mono">user_id</code>).</p>
-                  <p>3. Go to the <strong>Table Editor &rarr; admin_users</strong> and insert a row with their <code className="font-mono">user_id</code>, <code className="font-mono">email</code>, and <code className="font-mono">role: 'store_manager'</code>.</p>
-                </div>
-              </div>
-            )}
-
-            {/* Sub-tab 2: Customers & Accounts */}
-            {helpSection === 'customers' && (
-              <div className="space-y-4 text-xs text-sand-800 leading-relaxed max-w-3xl">
-                <h3 className="font-serif text-base font-bold text-primary-950">
-                  Customer Directory &amp; Relationship Management
-                </h3>
-                <p>
-                  ONZNATURAL respects customer privacy while giving you clean, actionable customer records. Customers are classified into two categories:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-1.5">
-                    <span className="font-bold text-primary-950 block">Registered Customers</span>
-                    <p className="text-[11px] text-sand-600">
-                      Customers who signed up via the website. They have an authenticated account, can log in, view their wishlist, manage consent, and see past orders.
-                    </p>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-1.5">
-                    <span className="font-bold text-primary-950 block">Guest Leads &amp; Enquiries</span>
-                    <p className="text-[11px] text-sand-600">
-                      Visitors who placed an order via WhatsApp or used the AI Consultant with consent. They do not have a password, but their contact details are saved for fulfilment.
-                    </p>
-                  </div>
-                </div>
-                <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-1">
-                  <p className="font-bold text-primary-950">Exporting Your Customer List:</p>
-                  <p>Click the <strong>Export Customers CSV</strong> button at any time to download an auditable spreadsheet of your customers for shipping or accounting.</p>
-                </div>
-              </div>
-            )}
-
-            {/* Sub-tab 3: AI Consultations */}
-            {helpSection === 'chats' && (
-              <div className="space-y-4 text-xs text-sand-800 leading-relaxed max-w-3xl">
-                <h3 className="font-serif text-base font-bold text-primary-950">
-                  AI Botanical Consultant &amp; Transcripts
-                </h3>
-                <p>
-                  The ONZNATURAL AI Consultant runs on Google Gemini 3 Flash with strict grounding on your 17 verified botanical products, supporting real-time streaming, multilingual consultations, and an intelligent Ayurvedic offline engine.
-                </p>
-                <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-2">
-                  <p className="font-bold text-primary-950">Key Safety &amp; Grounding Safeguards:</p>
-                  <ul className="list-disc pl-5 space-y-1">
-                    <li>The AI will never recommend products you do not sell.</li>
-                    <li>It automatically includes Ayurvedic usage tips, skin-type suitability, and patch-test reminders.</li>
-                    <li>Chat transcripts are only saved to the database if the visitor has explicitly granted consent via the consent banner.</li>
-                    <li>You can inspect full conversation transcripts, search by query, and see which product IDs were recommended.</li>
-                  </ul>
-                </div>
-              </div>
-            )}
-
-            {/* Sub-tab 4: Pricing & Inventory */}
-            {helpSection === 'catalogue' && (
-              <div className="space-y-4 text-xs text-sand-800 leading-relaxed max-w-3xl">
-                <h3 className="font-serif text-base font-bold text-primary-950">
-                  Live Product Catalogue Management
-                </h3>
-                <p>
-                  Your store uses a single source of truth architecture. When you change a price or stock availability in the <strong>Catalogue</strong> tab, it immediately updates everywhere:
-                </p>
-                <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-2">
-                  <p className="font-bold text-primary-950">How to Update a Price or Stock Status:</p>
-                  <ol className="list-decimal pl-5 space-y-1">
-                    <li>Switch to the <strong>Catalogue</strong> tab above.</li>
-                    <li>Locate the product you want to modify and click <strong>Edit</strong>.</li>
-                    <li>Change the price (in INR) or choose availability: <code className="font-mono">In Stock</code>, <code className="font-mono">Low Stock</code>, <code className="font-mono">Out of Stock</code>, or <code className="font-mono">Discontinued</code>.</li>
-                    <li>Click <strong>Save</strong>. The change is saved to Supabase and immediately synchronizes across the Homepage, Product listings, and Product detail pages.</li>
-                  </ol>
-                </div>
-              </div>
-            )}
-
-            {/* Sub-tab 5: WhatsApp Orders */}
-            {helpSection === 'enquiries' && (
-              <div className="space-y-4 text-xs text-sand-800 leading-relaxed max-w-3xl">
-                <h3 className="font-serif text-base font-bold text-primary-950">
-                  Managing Orders &amp; WhatsApp Fulfilment
-                </h3>
-                <p>
-                  When a customer clicks <strong>Order on WhatsApp</strong> or completes a direct buy intent, a record is created in the database and logged under <strong>Orders &amp; Leads</strong>.
-                </p>
-                <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-2">
-                  <p className="font-bold text-primary-950">Recommended Workflow:</p>
-                  <ol className="list-decimal pl-5 space-y-1">
-                    <li>Check the <strong>Orders &amp; Leads</strong> tab daily. New orders appear with a yellow <code className="font-mono">new</code> badge.</li>
-                    <li>Click the green <strong>WhatsApp</strong> icon next to an enquiry to open a direct chat with the customer with their order details prefilled.</li>
-                    <li>Once you respond to the customer, update the status dropdown to <code className="font-mono">Contacted</code>.</li>
-                    <li>After payment via UPI and parcel dispatch from Vadodara, change the status to <code className="font-mono">Resolved</code>.</li>
-                  </ol>
-                </div>
-              </div>
-            )}
-
-            {/* Sub-tab 6: Privacy & Supabase */}
-            {helpSection === 'privacy' && (
-              <div className="space-y-4 text-xs text-sand-800 leading-relaxed max-w-3xl">
-                <h3 className="font-serif text-base font-bold text-primary-950">
-                  DPDP Act Compliance &amp; Database Architecture
-                </h3>
-                <p>
-                  ONZNATURAL complies with India's Digital Personal Data Protection (DPDP) Act and global privacy standards.
-                </p>
-                <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-2">
-                  <p className="font-bold text-primary-950">Right to Erasure (Data Deletion):</p>
-                  <p>
-                    If a customer requests data deletion through the website's Privacy modal, it appears under <strong>Erasure Requests</strong>. Clicking <strong>Process Erasure</strong> will permanently delete their chat transcripts, profile, and consents.
-                  </p>
-                </div>
-                <div className="p-4 rounded-2xl bg-sand-50 border border-sand-200 space-y-2">
-                  <p className="font-bold text-primary-950">The 13 Supabase Database Tables:</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
-                    <div className="p-2 bg-white rounded border border-sand-200">1. customers</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">2. customer_consents</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">3. conversations</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">4. messages</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">5. products</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">6. customer_events</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">7. product_interests</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">8. customer_enquiries</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">9. customer_wishlists</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">10. data_deletion_requests</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">11. admin_users</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">12. admin_audit_logs</div>
-                    <div className="p-2 bg-white rounded border border-sand-200">13. retention_policies</div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          <AdminHelpTab helpSection={helpSection} setHelpSection={setHelpSection} />
         )}
 
       </div>

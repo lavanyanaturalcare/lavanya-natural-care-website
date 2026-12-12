@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -7,27 +7,34 @@ import { AIAssistantWidget } from './components/AIAssistantWidget';
 import { Home } from './pages/Home';
 import { Products } from './pages/Products';
 import { ProductDetail } from './pages/ProductDetail';
-import { AIConsultant } from './pages/AIConsultant';
-import { Ingredients } from './pages/Ingredients';
-import { Process } from './pages/Process';
-import { About } from './pages/About';
-import { Contact } from './pages/Contact';
-import { ShippingDelivery } from './pages/ShippingDelivery';
-import { RefundPolicy } from './pages/RefundPolicy';
-import { PrivacyPolicy } from './pages/PrivacyPolicy';
-import { Terms } from './pages/Terms';
-import { CookiePolicy } from './pages/CookiePolicy';
-import { Blog } from './pages/Blog';
-import { BlogPost } from './pages/BlogPost';
-import { AdminDashboard } from './pages/AdminDashboard';
-import { SignIn } from './pages/SignIn';
-import { SignUp } from './pages/SignUp';
-import { ForgotPassword } from './pages/ForgotPassword';
-import { Account } from './pages/Account';
-import { Wishlist } from './pages/Wishlist';
-import { NotFound } from './pages/NotFound';
 import { ProductProvider } from './context/ProductContext';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
+
+const AIConsultant = lazy(() => import('./pages/AIConsultant').then(m => ({ default: m.AIConsultant })));
+const Ingredients = lazy(() => import('./pages/Ingredients').then(m => ({ default: m.Ingredients })));
+const Process = lazy(() => import('./pages/Process').then(m => ({ default: m.Process })));
+const About = lazy(() => import('./pages/About').then(m => ({ default: m.About })));
+const Contact = lazy(() => import('./pages/Contact').then(m => ({ default: m.Contact })));
+const ShippingDelivery = lazy(() => import('./pages/ShippingDelivery').then(m => ({ default: m.ShippingDelivery })));
+const RefundPolicy = lazy(() => import('./pages/RefundPolicy').then(m => ({ default: m.RefundPolicy })));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy').then(m => ({ default: m.PrivacyPolicy })));
+const Terms = lazy(() => import('./pages/Terms').then(m => ({ default: m.Terms })));
+const CookiePolicy = lazy(() => import('./pages/CookiePolicy').then(m => ({ default: m.CookiePolicy })));
+const Blog = lazy(() => import('./pages/Blog').then(m => ({ default: m.Blog })));
+const BlogPost = lazy(() => import('./pages/BlogPost').then(m => ({ default: m.BlogPost })));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
+const SignIn = lazy(() => import('./pages/SignIn').then(m => ({ default: m.SignIn })));
+const SignUp = lazy(() => import('./pages/SignUp').then(m => ({ default: m.SignUp })));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword').then(m => ({ default: m.ForgotPassword })));
+const Account = lazy(() => import('./pages/Account').then(m => ({ default: m.Account })));
+const Wishlist = lazy(() => import('./pages/Wishlist').then(m => ({ default: m.Wishlist })));
+const NotFound = lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })));
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-[60vh] flex items-center justify-center bg-sand-50">
+    <div className="w-8 h-8 border-2 border-primary-900 border-t-transparent rounded-full animate-spin" aria-label="Loading page" />
+  </div>
+);
 
 // Scroll to top automatically on route change
 const ScrollToTop = () => {
@@ -65,9 +72,11 @@ const AppContent: React.FC = () => {
 
   if (isAdmin) {
     return (
-      <Routes>
-        <Route path="/admin" element={<AdminDashboard />} />
-      </Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/admin" element={<AdminDashboard />} />
+        </Routes>
+      </Suspense>
     );
   }
 
@@ -75,7 +84,8 @@ const AppContent: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-sand-50 text-primary-950 font-sans selection:bg-primary-900 selection:text-sand-50 w-full max-w-full overflow-x-hidden">
       <Navbar />
       <main className="flex-grow w-full max-w-full">
-        <Routes>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/:id" element={<ProductDetail />} />
@@ -102,8 +112,9 @@ const AppContent: React.FC = () => {
           <Route path="/account" element={<Account />} />
           <Route path="/wishlist" element={<Wishlist />} />
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
       <FloatingActions />

@@ -15,7 +15,10 @@ export const SignIn: React.FC = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as any)?.from?.pathname || '/account';
+  const rawFrom = (location.state as any)?.from?.pathname;
+  const from = typeof rawFrom === 'string' && rawFrom.startsWith('/') && !rawFrom.startsWith('//')
+    ? rawFrom
+    : '/account';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,16 +62,6 @@ export const SignIn: React.FC = () => {
         setErrorMessage(error.message || 'Invalid email or password.');
       } else if (data.user) {
         resetRateLimit('customer_login');
-        // Set local session for reliability
-        const sessionPayload = {
-          auth_user_id: data.user.id,
-          email: data.user.email,
-          full_name: data.user.user_metadata?.full_name || '',
-          name: data.user.user_metadata?.full_name || '',
-          phone: data.user.user_metadata?.phone || null,
-          preferred_language: data.user.user_metadata?.preferred_language || 'en'
-        };
-        localStorage.setItem('onznatural_customer_session', JSON.stringify(sessionPayload));
         navigate(from, { replace: true });
       }
     } catch (err: any) {

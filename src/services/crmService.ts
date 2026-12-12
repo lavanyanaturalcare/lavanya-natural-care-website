@@ -32,223 +32,7 @@ const CONSENT_STORAGE_PREFIX = 'onznatural_consent_';
 const RETENTION_STORAGE_KEY = 'onznatural_retention_policy';
 const WISHLIST_KEY = 'onznatural_wishlist';
 let wishlistTableAvailable: boolean | null = null;
-const LOCAL_CUSTOMERS_KEY = 'onznatural_local_customers';
 export const LOCAL_CUSTOMER_SESSION_KEY = 'onznatural_customer_session';
-const LOCAL_ENQUIRIES_KEY = 'onznatural_local_enquiries';
-
-export const getLocalCustomers = (): Customer[] => {
-  try {
-    const raw = localStorage.getItem(LOCAL_CUSTOMERS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-};
-
-export const saveLocalCustomer = (customer: Customer): void => {
-  try {
-    const existing = getLocalCustomers();
-    const filtered = existing.filter(
-      c => c.id !== customer.id && c.email.toLowerCase() !== customer.email.toLowerCase()
-    );
-    localStorage.setItem(LOCAL_CUSTOMERS_KEY, JSON.stringify([customer, ...filtered]));
-  } catch (e) {}
-};
-
-export const getLocalEnquiries = (): CustomerEnquiry[] => {
-  try {
-    const raw = localStorage.getItem(LOCAL_ENQUIRIES_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-};
-
-export const saveLocalEnquiry = (enquiry: CustomerEnquiry): void => {
-  try {
-    const existing = getLocalEnquiries();
-    const filtered = existing.filter(e => e.id !== enquiry.id);
-    localStorage.setItem(LOCAL_ENQUIRIES_KEY, JSON.stringify([enquiry, ...filtered]));
-  } catch (e) {}
-};
-
-export const SEED_CUSTOMERS: Customer[] = [
-  {
-    id: '49008312-3468-4d80-97aa-f4967f89d7e1',
-    name: 'Pooja Patel',
-    full_name: 'Pooja Patel',
-    email: 'pooja.patel@example.com',
-    phone: '+91 98250 12345',
-    preferred_language: 'gu',
-    registration_date: '2026-11-10T10:30:00Z',
-    status: 'active',
-    created_at: '2026-11-10T10:30:00Z',
-    updated_at: '2026-11-10T10:30:00Z',
-    notes: 'Regular customer from Alkapuri, Vadodara. Prefers Neem Tulsi soap for humid weather.'
-  },
-  {
-    id: '5366b456-e488-431c-964f-3763a7c2cb6c',
-    name: 'Dr. Rajesh Shah',
-    full_name: 'Dr. Rajesh Shah',
-    email: 'dr.rajesh@example.com',
-    phone: '+91 97260 54321',
-    preferred_language: 'en',
-    registration_date: '2026-11-12T14:15:00Z',
-    status: 'active',
-    created_at: '2026-11-12T14:15:00Z',
-    updated_at: '2026-11-12T14:15:00Z',
-    notes: 'Prefers cold process soap with natural plant glycerin. Dermatologist in Ahmedabad.'
-  },
-  {
-    id: '3deb86ef-1252-4c31-b4c6-97055747a29a',
-    name: 'Meera Desai',
-    full_name: 'Meera Desai',
-    email: 'meera.desai@example.com',
-    phone: '+91 94270 98765',
-    preferred_language: 'gu',
-    registration_date: '2026-11-15T09:00:00Z',
-    status: 'active',
-    created_at: '2026-11-15T09:00:00Z',
-    updated_at: '2026-11-15T09:00:00Z',
-    notes: 'Ordered Aparajita Body Lotion and Kesuda Body Cream. Surat client.'
-  },
-  {
-    id: '604d4993-de9d-4395-aeb3-97cd82d52094',
-    name: 'Ananya Sharma',
-    full_name: 'Ananya Sharma',
-    email: 'ananya.sharma@example.com',
-    phone: '+91 98980 11223',
-    preferred_language: 'en',
-    registration_date: '2026-11-17T16:45:00Z',
-    status: 'active',
-    created_at: '2026-11-17T16:45:00Z',
-    updated_at: '2026-11-17T16:45:00Z',
-    notes: 'Frequent user of Kesuda Palash soap for sensitive summer skin.'
-  },
-  {
-    id: 'fde06b09-e03a-4045-9be8-53ada1969d42',
-    name: 'Kavita Joshi',
-    full_name: 'Kavita Joshi',
-    email: 'kavita.joshi@example.com',
-    phone: '+91 99090 33445',
-    preferred_language: 'hi',
-    registration_date: '2026-11-19T11:20:00Z',
-    status: 'active',
-    created_at: '2026-11-19T11:20:00Z',
-    updated_at: '2026-11-19T11:20:00Z',
-    notes: 'Inquired about Ubtan soap for wedding bridal skincare gift pack.'
-  }
-];
-
-export const SEED_CONVERSATIONS: Conversation[] = [
-  {
-    id: 'da5a310b-ca75-4382-b228-50dfcc4d3813',
-    customer_id: '49008312-3468-4d80-97aa-f4967f89d7e1',
-    session_id: 'sess_consult_1',
-    started_at: '2026-11-10T10:35:00Z',
-    last_activity_at: '2026-11-10T10:48:00Z',
-    summary: 'Consultation for humid climate blemish care',
-    status: 'active',
-    created_at: '2026-11-10T10:35:00Z',
-    updated_at: '2026-11-10T10:48:00Z',
-    customer: {
-      id: '49008312-3468-4d80-97aa-f4967f89d7e1',
-      name: 'Pooja Patel',
-      full_name: 'Pooja Patel',
-      email: 'pooja.patel@example.com',
-      phone: '+91 98250 12345',
-      preferred_language: 'gu',
-      registration_date: '2026-11-10T10:30:00Z',
-      status: 'active',
-      created_at: '2026-11-10T10:30:00Z',
-      updated_at: '2026-11-10T10:30:00Z'
-    },
-    messages: [
-      {
-        id: 'm1a2b3c4-0001-4000-8000-000000000001',
-        conversation_id: 'da5a310b-ca75-4382-b228-50dfcc4d3813',
-        sender: 'customer',
-        message_content: 'Which soap is best for oily skin and breakouts during humid Vadodara weather?',
-        created_at: '2026-11-10T10:35:10Z',
-        recommended_product_ids: []
-      },
-      {
-        id: 'm1a2b3c4-0002-4000-8000-000000000002',
-        conversation_id: 'da5a310b-ca75-4382-b228-50dfcc4d3813',
-        sender: 'ai',
-        message_content: 'For oily skin and heat-induced breakouts in humid climates, our artisan Neem Tulsi Soap and Kesuda Palash Soap provide purifying botanical defense without stripping your natural lipid barrier.',
-        created_at: '2026-11-10T10:36:00Z',
-        recommended_product_ids: ['neem-tulsi-soap', 'kesuda-palash-soap']
-      }
-    ]
-  }
-];
-
-export const SEED_ENQUIRIES: CustomerEnquiry[] = [
-  {
-    id: '4ceadf2e-bac0-4418-9c9f-f6527a0acc4b',
-    customer_id: '49008312-3468-4d80-97aa-f4967f89d7e1',
-    customer_name: 'Pooja Patel',
-    contact_details: 'pooja.patel@example.com / +91 98250 12345',
-    contact_info: 'pooja.patel@example.com / +91 98250 12345',
-    enquiry_type: 'whatsapp',
-    message: 'Can I get same-day delivery in Subhanpura Vadodara for 3 bars of Neem Tulsi soap?',
-    status: 'resolved',
-    created_at: '2026-11-10T11:00:00Z',
-    updated_at: '2026-11-10T12:30:00Z'
-  },
-  {
-    id: '9f28c79e-39dc-4d68-b5a9-a811768462c9',
-    customer_id: '5366b456-e488-431c-964f-3763a7c2cb6c',
-    customer_name: 'Dr. Rajesh Shah',
-    contact_details: 'dr.rajesh@example.com / +91 97260 54321',
-    contact_info: 'dr.rajesh@example.com / +91 97260 54321',
-    enquiry_type: 'whatsapp',
-    message: 'Would like to order 20 units of Ubtan and Kokum soaps for corporate festive gift hampers.',
-    status: 'contacted',
-    created_at: '2026-11-12T15:00:00Z',
-    updated_at: '2026-11-13T10:00:00Z'
-  },
-  {
-    id: '131ab1b1-bf01-4cdf-887a-130e722ce746',
-    customer_name: 'Ananya Sharma',
-    contact_details: 'ananya.sharma@example.com / +91 98980 11223',
-    contact_info: 'ananya.sharma@example.com / +91 98980 11223',
-    enquiry_type: 'contact_form',
-    message: 'Does the Kesuda body lotion contain synthetic fragrances? Looking for 100% natural formulation.',
-    status: 'new',
-    created_at: '2026-11-17T17:00:00Z',
-    updated_at: '2026-11-17T17:00:00Z'
-  },
-  {
-    id: '02d01fc9-972e-48a9-b36c-c35991b90053',
-    customer_name: 'Vikram Mehta',
-    contact_details: '+91 98240 66778',
-    contact_info: '+91 98240 66778',
-    enquiry_type: 'whatsapp',
-    message: 'Placed order via WhatsApp for 2x Kesuda Palash soap and 1x Charcoal Rice soap. Paid via UPI 9726739515@upi.',
-    status: 'new',
-    created_at: '2026-11-19T14:30:00Z',
-    updated_at: '2026-11-19T14:30:00Z'
-  }
-];
-
-export const SEED_INTERESTS: ProductInterest[] = [
-  { id: 'i1', session_id: 'session_vadodara_1', product_id: 'kesuda-palash-soap', interest_type: 'order_intent', created_at: '2026-11-19T10:00:00Z' },
-  { id: 'i2', session_id: 'session_vadodara_1', product_id: 'neem-tulsi-soap', interest_type: 'view_details', created_at: '2026-11-19T10:05:00Z' },
-  { id: 'i3', session_id: 'session_vadodara_2', product_id: 'aparajita-body-lotion', interest_type: 'quick_preview', created_at: '2026-11-19T11:00:00Z' },
-  { id: 'i4', session_id: 'session_vadodara_2', product_id: 'kesuda-body-cream', interest_type: 'order_intent', created_at: '2026-11-19T11:20:00Z' },
-  { id: 'i5', session_id: 'session_vadodara_3', product_id: 'ubtan-soap', interest_type: 'view_details', created_at: '2026-11-19T12:00:00Z' },
-  { id: 'i6', session_id: 'session_vadodara_4', product_id: 'charcoal-rice-soap', interest_type: 'view_details', created_at: '2026-11-19T13:00:00Z' },
-  { id: 'i7', session_id: 'session_vadodara_5', product_id: 'rice-aloe-face-cream', interest_type: 'order_intent', created_at: '2026-11-19T14:00:00Z' }
-];
-
-export const SEED_EVENTS: CustomerEvent[] = [
-  { id: 'ev1', session_id: 'sess_seed_1', event_type: 'view_product', product_id: 'kesuda-palash-soap', created_at: '2026-11-19T10:00:00Z', safe_metadata: { category: 'soaps' } },
-  { id: 'ev2', session_id: 'sess_seed_1', event_type: 'ai_consultation_start', created_at: '2026-11-19T10:02:00Z', safe_metadata: { concern: 'oily_skin' } },
-  { id: 'ev3', session_id: 'sess_seed_2', event_type: 'order_intent_whatsapp', product_id: 'aparajita-body-lotion', created_at: '2026-11-19T11:25:00Z', safe_metadata: { source: 'pdp' } },
-  { id: 'ev4', session_id: 'sess_seed_3', event_type: 'view_product', product_id: 'ubtan-soap', created_at: '2026-11-19T12:05:00Z', safe_metadata: { category: 'soaps' } }
-];
 
 // -------------------------------------------------------------
 // 1. Cryptographic Session & Token Management
@@ -516,7 +300,6 @@ export const registerCustomer = async (
     name: data.full_name || data.name || fullName,
     full_name: data.full_name || data.name || fullName
   };
-  localStorage.setItem(LOCAL_CUSTOMER_SESSION_KEY, JSON.stringify(syncedCustomer));
 
   // Claim session
   const tokenHash = await getClientSessionTokenHash();
@@ -705,6 +488,7 @@ export const getConversations = async (query?: {
   status?: string;
   dateFrom?: string;
   dateTo?: string;
+  limit?: number;
 }): Promise<Conversation[]> => {
   let dbConvs: Conversation[] = [];
   if (isSupabaseConfigured() && supabase) {
@@ -722,7 +506,9 @@ export const getConversations = async (query?: {
       if (query?.dateTo) {
         sbQuery = sbQuery.lte('started_at', query.dateTo);
       }
-      const { data, error } = await sbQuery.order('last_activity_at', { ascending: false });
+      const maxRows = Math.min(Math.max(query?.limit || 100, 1), 500);
+      const ordered = sbQuery.order('last_activity_at', { ascending: false }) as any;
+      const { data, error } = typeof ordered.limit === 'function' ? await ordered.limit(maxRows) : await ordered;
       if (error) {
         console.warn('Supabase getConversations query error:', error.message);
         throw new Error('Unable to load AI conversations from database.');
@@ -957,7 +743,7 @@ export const createEnquiry = async (
   } as CustomerEnquiry;
 };
 
-export const getEnquiries = async (filter?: { status?: string; search?: string }): Promise<CustomerEnquiry[]> => {
+export const getEnquiries = async (filter?: { status?: string; search?: string; limit?: number }): Promise<CustomerEnquiry[]> => {
   let dbEnquiries: CustomerEnquiry[] = [];
 
   if (isSupabaseConfigured() && supabase) {
@@ -966,7 +752,9 @@ export const getEnquiries = async (filter?: { status?: string; search?: string }
       if (filter?.status && filter.status !== 'all') {
         sbQuery = sbQuery.eq('status', filter.status);
       }
-      const { data, error } = await sbQuery.order('created_at', { ascending: false });
+      const maxRows = Math.min(Math.max(filter?.limit || 150, 1), 500);
+      const ordered = sbQuery.order('created_at', { ascending: false }) as any;
+      const { data, error } = typeof ordered.limit === 'function' ? await ordered.limit(maxRows) : await ordered;
       if (error) {
         console.warn('Supabase getEnquiries error:', error.message);
         throw new Error('Unable to load enquiries from database.');
@@ -1299,17 +1087,19 @@ export const updateProductInDb = async (
     dbPayload.image = updates.image || updates.image_url;
   }
 
-  if (isSupabaseConfigured() && supabase) {
-    const { error } = await supabase.from('products').update(dbPayload).eq('id', productId);
-    if (error) {
-      console.warn('Direct update failed, attempting upsert:', error.message);
-      const { error: upsertErr } = await supabase.from('products').upsert({ id: productId, ...dbPayload });
-      if (upsertErr) {
-        throw new Error(`Failed to update product in database: ${upsertErr.message}`);
-      }
-    }
-    await logAdminAction('UPDATE_PRODUCT', 'products', productId, dbPayload);
+  if (!isSupabaseConfigured() || !supabase) {
+    throw new Error('Database connection unavailable. Product updates require an active Supabase connection.');
   }
+
+  const { error } = await supabase.from('products').update(dbPayload).eq('id', productId);
+  if (error) {
+    console.warn('Direct update failed, attempting upsert:', error.message);
+    const { error: upsertErr } = await supabase.from('products').upsert({ id: productId, ...dbPayload });
+    if (upsertErr) {
+      throw new Error(`Failed to update product in database: ${upsertErr.message}`);
+    }
+  }
+  await logAdminAction('UPDATE_PRODUCT', 'products', productId, dbPayload);
 
   // Update local cache
   const cached = getLocalCachedProducts();
@@ -1323,6 +1113,10 @@ export const updateProductInDb = async (
 export const createProductInDb = async (
   product: Partial<ProductRecord> & { id: string; name: string }
 ): Promise<ProductRecord> => {
+  if (!isSupabaseConfigured() || !supabase) {
+    throw new Error('Database connection unavailable. Creating products requires an active Supabase connection.');
+  }
+
   const newRecord = {
     id: product.id,
     name: product.name,
@@ -1341,13 +1135,11 @@ export const createProductInDb = async (
     updated_at: new Date().toISOString()
   };
 
-  if (isSupabaseConfigured() && supabase) {
-    const { error } = await supabase.from('products').insert(newRecord);
-    if (error) {
-      throw new Error(`Failed to create product in database: ${error.message}`);
-    }
-    await logAdminAction('CREATE_PRODUCT', 'products', product.id, newRecord);
+  const { error } = await supabase.from('products').insert(newRecord);
+  if (error) {
+    throw new Error(`Failed to create product in database: ${error.message}`);
   }
+  await logAdminAction('CREATE_PRODUCT', 'products', product.id, newRecord);
 
   const mapped = dbRowToProductRecord(newRecord);
   const cached = getLocalCachedProducts();
@@ -1356,13 +1148,15 @@ export const createProductInDb = async (
 };
 
 export const deleteProductFromDb = async (productId: string): Promise<void> => {
-  if (isSupabaseConfigured() && supabase) {
-    const { error } = await supabase.from('products').delete().eq('id', productId);
-    if (error) {
-      throw new Error(`Failed to delete product from database: ${error.message}`);
-    }
-    await logAdminAction('DELETE_PRODUCT', 'products', productId);
+  if (!isSupabaseConfigured() || !supabase) {
+    throw new Error('Database connection unavailable. Deleting products requires an active Supabase connection.');
   }
+
+  const { error } = await supabase.from('products').delete().eq('id', productId);
+  if (error) {
+    throw new Error(`Failed to delete product from database: ${error.message}`);
+  }
+  await logAdminAction('DELETE_PRODUCT', 'products', productId);
 
   const cached = getLocalCachedProducts();
   saveLocalCachedProducts(cached.filter(p => p.id !== productId));

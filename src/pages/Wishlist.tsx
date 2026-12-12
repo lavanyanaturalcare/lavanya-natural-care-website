@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getWishlist, toggleWishlist } from '../services/crmService';
-import { VERIFIED_PRODUCTS } from '../data/productKnowledge';
+import { useProductCatalog } from '../context/ProductContext';
 import { SEO } from '../components/SEO';
 import { Heart, Trash2, ArrowRight, ExternalLink } from 'lucide-react';
 
 export const Wishlist: React.FC = () => {
+  const { products } = useProductCatalog();
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -22,7 +23,7 @@ export const Wishlist: React.FC = () => {
     setWishlistIds(updated);
   };
 
-  const savedProducts = VERIFIED_PRODUCTS.filter(p => wishlistIds.includes(p.id));
+  const savedProducts = products.filter(p => wishlistIds.includes(p.id));
 
   return (
     <div className="min-h-screen bg-sand-50 py-12 px-4 sm:px-6 lg:px-8">

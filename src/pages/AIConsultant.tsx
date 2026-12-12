@@ -39,12 +39,11 @@ import {
   getConsentStatus 
 } from '../services/crmService';
 import { 
-  VERIFIED_PRODUCTS, 
   VERIFIED_BOTANICALS, 
   SupportedLanguage, 
-  I18N, 
-  VerifiedProductKnowledge 
+  I18N 
 } from '../data/productKnowledge';
+import { useProductCatalog } from '../context/ProductContext';
 import { Product } from '../types';
 import { 
   SkinType, 
@@ -63,6 +62,7 @@ import {
 } from '../services/geminiService';
 
 export const AIConsultant: React.FC = () => {
+  const { products } = useProductCatalog();
   // Multilingual State: 'en' | 'hi' | 'gu'
   const [language, setLanguage] = useState<SupportedLanguage>('en');
   const t = I18N[language];
@@ -410,8 +410,8 @@ export const AIConsultant: React.FC = () => {
   const [compareAnalysis, setCompareAnalysis] = useState<string | null>(null);
   const [isComparing, setIsComparing] = useState(false);
 
-  const product1 = VERIFIED_PRODUCTS.find(p => p.id === compareId1) || VERIFIED_PRODUCTS[0];
-  const product2 = VERIFIED_PRODUCTS.find(p => p.id === compareId2) || VERIFIED_PRODUCTS[1];
+  const product1 = products.find(p => p.id === compareId1) || products[0];
+  const product2 = products.find(p => p.id === compareId2) || products[1];
 
   const handleRunComparison = async () => {
     if (compareId1 === compareId2) {
@@ -1023,7 +1023,7 @@ export const AIConsultant: React.FC = () => {
                       </span>
                       <div className="flex flex-wrap gap-2">
                         {msg.recommendedProductIds.map((pid) => {
-                          const prod = VERIFIED_PRODUCTS.find(p => p.id === pid);
+                          const prod = products.find(p => p.id === pid);
                           if (!prod) return null;
                           return (
                             <Link
@@ -1032,7 +1032,7 @@ export const AIConsultant: React.FC = () => {
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cream-100 hover:bg-gold-100/60 border border-cream-300 text-botanical-950 font-semibold text-xs transition-colors"
                             >
                               <Leaf className="w-3 h-3 text-botanical-700" />
-                              <span>{prod.name} (₹{prod.mrp})</span>
+                              <span>{prod.name} (₹{prod.discountPrice || prod.mrp})</span>
                             </Link>
                           );
                         })}
@@ -1126,9 +1126,9 @@ export const AIConsultant: React.FC = () => {
                 onChange={(e) => setCompareId1(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-cream-300 bg-cream-50/50 text-xs sm:text-sm font-semibold focus:outline-none focus:border-botanical-800"
               >
-                {VERIFIED_PRODUCTS.map(p => (
+                {products.map(p => (
                   <option key={p.id} value={p.id}>
-                    {p.name} (₹{p.mrp} - {p.category})
+                    {p.name} (₹{p.discountPrice || p.mrp} - {p.category})
                   </option>
                 ))}
               </select>
@@ -1143,9 +1143,9 @@ export const AIConsultant: React.FC = () => {
                 onChange={(e) => setCompareId2(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-cream-300 bg-cream-50/50 text-xs sm:text-sm font-semibold focus:outline-none focus:border-botanical-800"
               >
-                {VERIFIED_PRODUCTS.map(p => (
+                {products.map(p => (
                   <option key={p.id} value={p.id}>
-                    {p.name} (₹{p.mrp} - {p.category})
+                    {p.name} (₹{p.discountPrice || p.mrp} - {p.category})
                   </option>
                 ))}
               </select>
@@ -1411,13 +1411,13 @@ export const AIConsultant: React.FC = () => {
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {scannerResult.recommendedProductIds.map((pid) => {
-                      const prod = VERIFIED_PRODUCTS.find(p => p.id === pid);
+                      const prod = products.find(p => p.id === pid);
                       if (!prod) return null;
                       return (
                         <div key={pid} className="bg-white p-3.5 rounded-xl border border-cream-200 space-y-2 shadow-xs">
                           <img src={prod.image} alt={prod.name} className="h-28 w-full object-contain" />
                           <h5 className="font-serif text-base font-bold text-botanical-950 truncate">{prod.name}</h5>
-                          <span className="text-xs font-serif font-bold text-botanical-900 block">₹{prod.mrp}</span>
+                          <span className="text-xs font-serif font-bold text-botanical-900 block">₹{prod.discountPrice || prod.mrp}</span>
                           <Link
                             to={`/products/${pid}`}
                             className="block text-center py-1.5 rounded-lg border border-botanical-800 text-botanical-900 text-xs font-semibold hover:bg-cream-100"

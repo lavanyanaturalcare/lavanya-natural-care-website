@@ -146,12 +146,12 @@ export const Navbar: React.FC = () => {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-6 xl:gap-8" aria-label="Main Navigation">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-6" aria-label="Main Navigation">
           {navLinks.map((link) => (
             <Link
               key={link.name}
               to={link.path}
-              className={`text-sm font-semibold tracking-wide transition-all relative py-1 flex items-center gap-1.5 focus:outline-none ${
+              className={`text-sm font-semibold tracking-wide transition-all relative py-1 flex items-center gap-1.5 whitespace-nowrap shrink-0 focus:outline-none ${
                 isActive(link.path)
                   ? 'text-primary-950 font-bold'
                   : 'text-sand-800 hover:text-primary-900'
@@ -190,7 +190,7 @@ export const Navbar: React.FC = () => {
           {/* Account / Sign In */}
           <Link
             to={currentUser ? "/account" : "/login"}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sand-300 text-primary-950 text-xs font-semibold hover:bg-sand-200 transition-all shadow-xs"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sand-300 text-primary-950 text-xs font-semibold hover:bg-sand-200 transition-all shadow-xs whitespace-nowrap shrink-0"
           >
             <User className="w-3.5 h-3.5" />
             <span>{currentUser ? 'Account' : 'Sign In'}</span>

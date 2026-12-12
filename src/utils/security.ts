@@ -31,7 +31,7 @@ export const validateEmail = (email: string): boolean => {
  */
 export const validatePhone = (phone: string): boolean => {
   if (!phone || typeof phone !== 'string') return false;
-  const cleaned = phone.replace(/[\s\-\(\)]/g, '');
+  const cleaned = phone.replace(/[\s\-()]/g, '');
   return /^\+?[0-9]{8,15}$/.test(cleaned);
 };
 
@@ -161,7 +161,7 @@ export const isBotDetected = (honeypotValue: string | undefined | null): boolean
 export const maskSensitiveData = (text: string): string => {
   if (!text) return '';
   // Mask email
-  text = text.replace(/([a-zA-Z0-9_\-\.]{2})[a-zA-Z0-9_\-\.]*@([a-zA-Z0-9_\-\.]+)/g, '$1***@$2');
+  text = text.replace(/([a-zA-Z0-9_.-]{2})[a-zA-Z0-9_.-]*@([a-zA-Z0-9_.-]+)/g, '$1***@$2');
   // Mask phone numbers (keep last 4 digits)
   text = text.replace(/(\+?[0-9]{2,4})([0-9]{3,6})([0-9]{4})/g, '$1******$3');
   return text;

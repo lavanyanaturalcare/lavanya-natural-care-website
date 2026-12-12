@@ -9,7 +9,7 @@ import {
   revokeAllConsents
 } from '../services/crmService';
 import { Conversation, CustomerEnquiry, PreferredLanguage } from '../types/crm';
-import { VERIFIED_PRODUCTS } from '../data/productKnowledge';
+import { useProductCatalog } from '../context/ProductContext';
 import { SEO } from '../components/SEO';
 import {
   User,
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 
 export const Account: React.FC = () => {
+  const { products } = useProductCatalog();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'profile' | 'wishlist' | 'consultations' | 'enquiries' | 'privacy'>('profile');
@@ -39,118 +40,124 @@ export const Account: React.FC = () => {
   const [language, setLanguage] = useState<PreferredLanguage>('en');
   const [profileSaved, setProfileSaved] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   // Collections
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [enquiries, setEnquiries] = useState<CustomerEnquiry[]>([]);
+  const [dataLoadError, setDataLoadError] = useState<string | null>(null);
 
   // Deletion Request
   const [deletionReason, setDeletionReason] = useState('');
   const [deletionSubmitted, setDeletionSubmitted] = useState(false);
   const [deletionSubmitting, setDeletionSubmitting] = useState(false);
+  const [deletionError, setDeletionError] = useState<string | null>(null);
 
   const navigate = useNavigate();
 
   useEffect(() => {
     const checkAuth = async () => {
-      // 1. Check local session
-      let localCustomer: any = null;
-      try {
-        const raw = localStorage.getItem('onznatural_customer_session');
-        if (raw) localCustomer = JSON.parse(raw);
-      } catch (e) {}
-
-      let activeUser: any = null;
-      if (isSupabaseConfigured() && supabase) {
-        try {
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) activeUser = user;
-        } catch (e) {}
-      }
-
-      if (!activeUser && !localCustomer) {
+      if (!isSupabaseConfigured() || !supabase) {
         navigate('/login', { replace: true, state: { from: { pathname: '/account' } } });
         return;
       }
 
-      const effectiveUser = activeUser || {
-        id: localCustomer?.auth_user_id || localCustomer?.id || 'guest-user',
-        email: localCustomer?.email || '',
-        user_metadata: {
-          full_name: localCustomer?.full_name || localCustomer?.name || '',
-          phone: localCustomer?.phone || '',
-          preferred_language: localCustomer?.preferred_language || 'en'
+      let activeUser: any = null;
+      try {
+        const { data: { user: authUser }, error } = await supabase.auth.getUser();
+        if (!error && authUser) {
+          activeUser = authUser;
         }
-      };
+      } catch (e) {}
 
-      setUser(effectiveUser);
-      setFullName(effectiveUser.user_metadata?.full_name || localCustomer?.full_name || localCustomer?.name || '');
-      setPhone(effectiveUser.user_metadata?.phone || localCustomer?.phone || '');
-      setLanguage(effectiveUser.user_metadata?.preferred_language || localCustomer?.preferred_language || 'en');
-
-      // Fetch customer profile from customers table if auth user exists
-      if (activeUser?.id && isSupabaseConfigured() && supabase) {
-        try {
-          const { data: customerRow } = await supabase
-            .from('customers')
-            .select('*')
-            .eq('auth_user_id', activeUser.id)
-            .maybeSingle();
-
-          if (customerRow) {
-            setFullName(customerRow.full_name || customerRow.name || activeUser.user_metadata?.full_name || '');
-            setPhone(customerRow.phone || activeUser.user_metadata?.phone || '');
-            setLanguage(customerRow.preferred_language || 'en');
-          }
-        } catch (err) {}
+      if (!activeUser) {
+        localStorage.removeItem('onznatural_customer_session');
+        navigate('/login', { replace: true, state: { from: { pathname: '/account' } } });
+        return;
       }
 
-      // Load collections
-      const email = effectiveUser.email || '';
-      const [wList, convs, enqs] = await Promise.all([
-        getWishlist(),
-        getConversations({ search: email }),
-        getEnquiries()
-      ]);
+      setUser(activeUser);
+      setFullName(activeUser.user_metadata?.full_name || '');
+      setPhone(activeUser.user_metadata?.phone || '');
+      setLanguage(activeUser.user_metadata?.preferred_language || 'en');
 
-      setWishlistIds(wList);
-      setConversations(convs);
-      setEnquiries(enqs.filter(e => (email && ((e.contact_details && e.contact_details.includes(email)) || (e.contact_info && e.contact_info.includes(email))))));
+      // Fetch customer profile from customers table for the authenticated user
+      try {
+        const { data: customerRow } = await supabase
+          .from('customers')
+          .select('*')
+          .eq('auth_user_id', activeUser.id)
+          .maybeSingle();
+
+        if (customerRow) {
+          setFullName(customerRow.full_name || customerRow.name || activeUser.user_metadata?.full_name || '');
+          setPhone(customerRow.phone || activeUser.user_metadata?.phone || '');
+          setLanguage(customerRow.preferred_language || 'en');
+        }
+      } catch (err) {}
+
+      // Load collections
+      const email = activeUser.email || '';
+      try {
+        const [wList, convs, enqs] = await Promise.all([
+          getWishlist(),
+          getConversations({ search: email }),
+          getEnquiries()
+        ]);
+        setWishlistIds(wList);
+        setConversations(convs);
+        setEnquiries(enqs.filter(e => (email && ((e.contact_details && e.contact_details.includes(email)) || (e.contact_info && e.contact_info.includes(email))))));
+      } catch (loadErr: any) {
+        setDataLoadError(loadErr?.message || 'Unable to load some account records right now.');
+      }
       setLoading(false);
     };
 
     checkAuth();
+
+    const authSub = supabase?.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        navigate('/login', { replace: true });
+      }
+    });
+
+    return () => {
+      authSub?.data?.subscription?.unsubscribe();
+    };
   }, [navigate]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setProfileSaving(true);
     setProfileSaved(false);
+    setProfileError(null);
 
     try {
-      if (supabase && user) {
-        // Update auth metadata
-        await supabase.auth.updateUser({
-          data: { full_name: fullName, phone, preferred_language: language }
-        });
-
-        // Update customers table
-        await supabase
-          .from('customers')
-          .update({
-            full_name: fullName,
-            name: fullName,
-            phone,
-            preferred_language: language
-          })
-          .eq('auth_user_id', user.id);
+      if (!supabase || !user) {
+        throw new Error('Authentication session unavailable. Please sign in again.');
       }
+
+      const { error: authErr } = await supabase.auth.updateUser({
+        data: { full_name: fullName, phone, preferred_language: language }
+      });
+      if (authErr) throw authErr;
+
+      const { error: dbErr } = await supabase
+        .from('customers')
+        .update({
+          full_name: fullName,
+          name: fullName,
+          phone,
+          preferred_language: language
+        })
+        .eq('auth_user_id', user.id);
+      if (dbErr) throw dbErr;
 
       setProfileSaved(true);
       setTimeout(() => setProfileSaved(false), 3000);
-    } catch (err) {
-      console.warn('Profile update error:', err);
+    } catch (err: any) {
+      setProfileError(err?.message || 'Unable to save profile changes. Please try again.');
     } finally {
       setProfileSaving(false);
     }
@@ -195,12 +202,18 @@ export const Account: React.FC = () => {
     if (!user?.email) return;
 
     setDeletionSubmitting(true);
-    await submitDataDeletionRequest(user.email, deletionReason);
-    setDeletionSubmitting(false);
-    setDeletionSubmitted(true);
+    setDeletionError(null);
+    try {
+      await submitDataDeletionRequest(user.email, deletionReason);
+      setDeletionSubmitted(true);
+    } catch (err: any) {
+      setDeletionError(err?.message || 'Failed to submit deletion request. Please try again.');
+    } finally {
+      setDeletionSubmitting(false);
+    }
   };
 
-  const wishlistProducts = VERIFIED_PRODUCTS.filter(p => wishlistIds.includes(p.id));
+  const wishlistProducts = products.filter(p => wishlistIds.includes(p.id));
 
   if (loading) {
     return (
@@ -356,6 +369,20 @@ export const Account: React.FC = () => {
                 <p className="text-xs text-sand-700 mb-6">
                   Manage your personal details and preferred communication language.
                 </p>
+
+                {dataLoadError && (
+                  <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                    <span>{dataLoadError}</span>
+                  </div>
+                )}
+
+                {profileError && (
+                  <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                    <span>{profileError}</span>
+                  </div>
+                )}
 
                 {profileSaved && (
                   <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
@@ -695,6 +722,13 @@ export const Account: React.FC = () => {
                   <p className="text-xs text-red-800/80 mb-4 leading-relaxed">
                     Submitting this request queues your personal identity, contact details, and consultations for complete permanent purging within 30 days.
                   </p>
+
+                  {deletionError && (
+                    <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                      <span>{deletionError}</span>
+                    </div>
+                  )}
 
                   {deletionSubmitted ? (
                     <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2">

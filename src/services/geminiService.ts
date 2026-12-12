@@ -90,7 +90,10 @@ export async function askOnzAI(
       if (!error && data && (data.text || data.reply)) {
         const text = data.text || data.reply;
         const { cleanedText, ids } = extractProductIds(text);
-        const mergedIds = ids.length > 0 ? ids : (Array.isArray(data.recommendedProductIds) ? data.recommendedProductIds : []);
+        const serverIds = Array.isArray(data.recommendedProductIds)
+          ? data.recommendedProductIds.filter((id: string) => VERIFIED_PRODUCTS.some(p => p.id === id))
+          : [];
+        const mergedIds = ids.length > 0 ? ids : serverIds;
         return {
           text: cleanedText,
           recommendedProductIds: mergedIds.length > 0 ? mergedIds : getRelevantProductIdsForQuery(trimmed)
@@ -241,7 +244,10 @@ export async function analyzeSkinOrLabelImage(
 
       if (!error && data && (data.text || data.reply)) {
         const { cleanedText, ids } = extractProductIds(data.text || data.reply);
-        const mergedIds = ids.length > 0 ? ids : (Array.isArray(data.recommendedProductIds) ? data.recommendedProductIds : []);
+        const serverIds = Array.isArray(data.recommendedProductIds)
+          ? data.recommendedProductIds.filter((id: string) => VERIFIED_PRODUCTS.some(p => p.id === id))
+          : [];
+        const mergedIds = ids.length > 0 ? ids : serverIds;
         return {
           analysis: cleanedText,
           recommendedProductIds: mergedIds.length > 0 ? mergedIds : ['neem-tulsi-soap', 'kesuda-palash-soap']

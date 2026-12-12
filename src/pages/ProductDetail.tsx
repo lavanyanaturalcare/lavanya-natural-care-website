@@ -42,6 +42,18 @@ export const ProductDetail: React.FC = () => {
     }
   }, [product, products]);
 
+  const [selectedImage, setSelectedImage] = useState<string>(product?.image || '');
+  const allImages = useMemo(
+    () => (product ? Array.from(new Set([product.image, ...(product.additionalImages || [])].filter(Boolean))) : []),
+    [product]
+  );
+
+  useEffect(() => {
+    if (product?.image) {
+      setSelectedImage(product.image);
+    }
+  }, [product?.id, product?.image]);
+
   if (!product) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-24 text-center space-y-6">
@@ -62,16 +74,6 @@ export const ProductDetail: React.FC = () => {
       </div>
     );
   }
-
-  const [selectedImage, setSelectedImage] = useState<string>(product.image);
-  const allImages = useMemo(
-    () => Array.from(new Set([product.image, ...(product.additionalImages || [])].filter(Boolean))),
-    [product.image, product.additionalImages]
-  );
-
-  useEffect(() => {
-    setSelectedImage(product.image);
-  }, [product.id, product.image]);
 
   const relatedProducts = products
     .filter((p) => p.category === product.category && p.id !== product.id)

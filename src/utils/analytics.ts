@@ -76,7 +76,9 @@ export const loadGoogleAnalytics = (): void => {
       send_page_view: true
     });
 
-    console.info('[Analytics] Google Analytics 4 initialized with explicit user consent.');
+    if ((import.meta as any).env?.DEV) {
+      console.info('[Analytics] Google Analytics 4 initialized with explicit user consent.');
+    }
   } catch (err) {
     console.warn('[Analytics] Failed to initialize GA4:', err);
   }
